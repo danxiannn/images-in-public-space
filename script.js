@@ -16,7 +16,7 @@ const SECTIONS = [
    groupe : 必须和上面 groupes 里的名字一模一样
    mots   : 关键词，拼写要统一，下方的关键词列表会自动生成 */
 const IMAGES = [
-  { titre: "Portrait du roi", image: "images/louisXIV.jpg", groupe: "Pouvoir et souveraineté", mots: ["Visibilité", "Contrôle"] },
+  { titre: "Portrait du roi", image: "images/LouisXIV.jpg", groupe: "Pouvoir et souveraineté", mots: ["Visibilité", "Contrôle"] },
   { titre: "Armoiries",
       image: "images/armoiries.jpg", autres: ["images/armoiries2.jpg"],
       groupe: "Pouvoir et souveraineté", mots: ["Identité", "Visibilité"] },
@@ -46,7 +46,7 @@ const IMAGES = [
      image: "images/LA.jpg", autres: ["images/LA1.jpg", "images/LA2.jpg"], 
      groupe: "Prolifération publicitaire", mots: ["Publicité", "Saturation", "Ubiquité"] },
   { titre: "Cidade Limpa, São Paulo", annee: "2007", 
-      image: "images/cidadeLimpa.jpg", autres: ["images/cidadeLimpa2.jpg"],
+      image: "images/CidadeLimpa.jpg", autres: ["images/CidadeLimpa2.jpg"],
       groupe: "Régulation et retrait", mots: ["Blanc", "Publicité", "Contrôle"] },
   { titre: "Grenoble, retrait des panneaux", annee: "2015-2020", 
       image: "images/grenoble1.jpg", autres: ["images/grenoble2.jpg", "images/grenoble3.jpg", "images/grenoble4.jpg"],
