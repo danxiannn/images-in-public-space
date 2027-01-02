@@ -4,11 +4,11 @@
 const TITRE = "IMAGES IN PUBLIC SPACE";
 
 const SECTIONS = [
-  { num: "01/", titre: "Représenter visible", couleur: "#8c8a5c",
+  { num: "01/", titre: "Représenter", couleur: "#8c8a5c",
     groupes: ["Pouvoir et souveraineté", "Représentation collective", "Absence et contre-visualité"] },
-  { num: "02/", titre: "Construire une identité visuelle", couleur: "#a8694a",
-    groupes: ["Identité collective", "Identité institutionnelle et territoriale", "Diffusion et coordination"] },
-  { num: "03/", titre: "Occuper et contester l'espace public", couleur: "#5f7f8c",
+  { num: "02/", titre: "Identifier", couleur: "#a8694a",
+    groupes: ["Identité collective", "Identité territoriale", "Diffusion et coordination"] },
+  { num: "03/", titre: "Occuper", couleur: "#5f7f8c",
     groupes: ["Prolifération publicitaire", "Régulation et retrait", "Détournement et résistance"] },
 ];
 
@@ -37,8 +37,8 @@ const IMAGES = [
       groupe: "Identité collective", mots: ["Communauté", "Coordination"] },
   { titre: "JO de Londres", annee: "2012", 
       image: "images/JOLondre.jpg", autres: ["images/JOLondre2.jpg"],
-      groupe: "Identité institutionnelle et territoriale", mots: ["Branding", "Coordination"] },
-  { titre: "I amsterdam", annee: "2004", image: "images/amsterdam.jpg", groupe: "Identité institutionnelle et territoriale", mots: ["Branding", "Identité"] },
+      groupe: "Identité territoriale", mots: ["Branding", "Coordination"] },
+  { titre: "I amsterdam", annee: "2004", image: "images/amsterdam.jpg", groupe: "Identité territoriale", mots: ["Branding", "Identité"] },
   { titre: "Starbucks", annee: "", image: "images/starbucks.jpg", groupe: "Diffusion et coordination", mots: ["Branding", "Ubiquité"] },
   // { titre: "Templates visuels", annee: "", image: "", groupe: "Diffusion et coordination", mots: ["Ubiquité", "Coordination"] },
 
@@ -103,6 +103,36 @@ function creerVue(o) {
   return img;
 }
 
+/* --- Riso：把图片重新印成单色 --- */
+const CONTRASTE = 1.4, LUMIERE = 1.1, GRAIN = .22;   // 对比、亮度、颗粒多少
+const couleurCss = nom => {                          // 读取 CSS 里的颜色
+  const c = document.createElement("canvas").getContext("2d");
+  c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+  c.fillRect(0, 0, 1, 1);
+  return c.getImageData(0, 0, 1, 1).data;
+};
+function imprimer(img, toile) {
+  try {
+    const encre = couleurCss("--riso"), papier = couleurCss("--riso-papier");
+    const k = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = toile.width = Math.round(img.naturalWidth * k), h = toile.height = Math.round(img.naturalHeight * k);
+    const c = toile.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
+    c.drawImage(img, 0, 0, w, h);
+    const px = c.getImageData(0, 0, w, h), d = px.data;
+    const g = 2, lg = Math.ceil(w / g);              // 颗粒大小
+    const bruit = Array.from({ length: lg * Math.ceil(h / g) }, () => Math.random() < GRAIN ? .4 : 0);
+    for (let i = 0; i < d.length; i += 4) {
+      const n = i / 4, x = n % w, y = (n - x) / w;
+      let v = (d[i] * .21 + d[i + 1] * .72 + d[i + 2] * .07) / 255;           // 变成灰度
+      v = Math.min(1, Math.max(0, ((v - .5) * CONTRASTE + .5) * LUMIERE));
+      v += (1 - v) * bruit[Math.floor(y / g) * lg + Math.floor(x / g)];       // 加颗粒
+      for (let j = 0; j < 3; j++) d[i + j] = encre[j] + (papier[j] - encre[j]) * v;
+    }
+    c.putImageData(px, 0, 0);
+  } catch (e) { toile.remove(); }                    // 不成功就显示原图
+}
+
 /* --- 创建所有图片 --- */
 const ratios = [1.45, 1, 0.75, 1.33, 1.6, 0.8];
 IMAGES.forEach((o, i) => {
@@ -115,8 +145,13 @@ IMAGES.forEach((o, i) => {
   o.w = o.h = 10; o.visible = true;
   o.el = el("button", "image");
   o.el.setAttribute("aria-label", o.titre);
-  o.el.append(creerVue(o), el("span", "num", o.num), el("span", "legende", o.titre));
-  o.el.onpointerenter = o.el.onfocus = () => { survol = o; majMenu(); };
+  // o.el.append(creerVue(o), el("span", "num", o.num), el("span", "legende", o.titre));
+  // o.el.onpointerenter = o.el.onfocus = () => { survol = o; majMenu(); };
+    const vue = creerVue(o), riso = el("canvas", "riso");
+  vue.addEventListener("load", () => imprimer(vue, riso));
+  o.el.append(vue, riso, el("span", "num", o.num), el("span", "legende", o.titre));
+  o.el.onpointerenter = e => { if (e.pointerType === "mouse") { survol = o; majMenu(); } };
+  o.el.onfocus = () => { if (o.el.matches(":focus-visible")) { survol = o; majMenu(); } };
   o.el.onpointerleave = o.el.onblur = () => { if (survol === o) { survol = null; majMenu(); } };
   o.el.onclick = () => ouvrir(o);
   scene.append(o.el);
@@ -344,7 +379,9 @@ function ouvrir(o) {
     li.append(b);
   });
   $("fiche").replaceChildren(ul);
+  detail.tabIndex = -1;
   detail.showModal();
+  detail.focus({ preventScroll: true });
   grande.scrollLeft = 0;
   // grande.scrollTop = 0;
 }
@@ -366,7 +403,8 @@ function ouvrir(o) {
 //   detail.showModal();
 // }
 $("fermer").onclick = () => detail.close();
-detail.onclick = e => { if (e.target === detail) detail.close(); };
+// detail.onclick = e => { if (e.target === detail) detail.close(); };
+detail.onclick = e => { if (!e.target.closest(".vue, #fiche")) detail.close(); };
 detail.onclose = () => { survol = null; document.activeElement?.blur?.(); majMenu(); };
 
 /* --- 启动 --- */
